@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Model Governance Console — Afiland First Bank</title>
+<style>
+/* ── DESIGN SYSTEM ──────────────────────────────────────────────── */
+:root{
+  --navy:#0A1628;--navy2:#132140;--navy3:#1E3A5F;
+  --blue:#1A6FC4;--blue2:#2E8FE8;--teal:#0D9488;
+  --amber:#D97706;--red:#DC2626;--green:#16A34A;
+  --gray50:#F8FAFC;--gray100:#F1F5F9;--gray200:#E2E8F0;
+  --gray300:#CBD5E1;--gray400:#94A3B8;--gray500:#64748B;
+  --gray700:#334155;--gray900:#0F172A;
+  --white:#FFFFFF;
+  --font:"Segoe UI",Arial,sans-serif;
+  --mono:"Courier New",monospace;
+  --radius:8px;--radius-lg:12px;
+  --shadow:0 1px 3px rgba(0,0,0,.12),0 1px 2px rgba(0,0,0,.08);
+  --shadow-lg:0 4px 16px rgba(0,0,0,.18);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--navy);color:var(--white);font-family:var(--font);font-size:14px;line-height:1.5;min-height:100vh}
+
+/* ── TOP BAR ──────────────────────────────────────────────────── */
+header{background:var(--navy2);border-bottom:2px solid var(--blue);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-icon{width:36px;height:36px;background:var(--blue);border-radius:8px;display:grid;place-items:center;font-size:18px}
+.brand-text h1{font-size:15px;font-weight:700;letter-spacing:.3px}
+.brand-text p{font-size:11px;color:var(--gray400)}
+.header-meta{display:flex;align-items:center;gap:16px}
+.reg-badge{background:var(--navy3);border:1px solid var(--blue);border-radius:4px;padding:3px 10px;font-size:11px;color:var(--blue2);font-weight:600;letter-spacing:.5px}
+.clock{font-size:12px;color:var(--gray400);font-family:var(--mono)}
+
+/* ── KPI STRIP ────────────────────────────────────────────────── */
+.kpi-strip{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--navy3);border-bottom:1px solid var(--navy3)}
+.kpi{background:var(--navy2);padding:14px 20px;text-align:center}
+.kpi-val{font-size:26px;font-weight:800;line-height:1;letter-spacing:-1px}
+.kpi-val.green{color:var(--green)}
+.kpi-val.amber{color:var(--amber)}
+.kpi-val.red{color:var(--red)}
+.kpi-val.blue{color:var(--blue2)}
+.kpi-val.teal{color:var(--teal)}
+.kpi-label{font-size:10px;color:var(--gray400);margin-top:3px;letter-spacing:.5px;text-transform:uppercase}
+
+/* ── LAYOUT ──────────────────────────────────────────────────── */
+.main{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto;gap:16px;padding:16px;max-width:1600px;margin:0 auto}
+.full-width{grid-column:1/-1}
+
+/* ── PANEL ───────────────────────────────────────────────────── */
+.panel{background:var(--navy2);border:1px solid var(--navy3);border-radius:var(--radius-lg);overflow:hidden}
+.panel-header{background:var(--navy3);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.06)}
+.panel-header h2{font-size:12px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--gray300)}
+.panel-header .badge{font-size:10px;padding:2px 8px;border-radius:20px;font-weight:600}
+.badge-blue{background:rgba(26,111,196,.25);color:var(--blue2);border:1px solid rgba(26,111,196,.4)}
+.badge-green{background:rgba(22,163,74,.25);color:#4ADE80;border:1px solid rgba(22,163,74,.4)}
+.badge-amber{background:rgba(217,119,6,.25);color:#FCD34D;border:1px solid rgba(217,119,6,.4)}
+.badge-red{background:rgba(220,38,38,.25);color:#FCA5A5;border:1px solid rgba(220,38,38,.4)}
+.panel-body{padding:14px}
+
+/* ── MODEL INVENTORY TABLE ────────────────────────────────────── */
+.inv-table{width:100%;border-collapse:collapse;font-size:12px}
+.inv-table th{text-align:left;padding:7px 10px;color:var(--gray400);font-size:10px;letter-spacing:.5px;text-transform:uppercase;border-bottom:1px solid var(--navy3)}
+.inv-table td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:middle}
+.inv-table tr:last-child td{border-bottom:none}
+.inv-table tr:hover td{background:rgba(255,255,255,.03)}
+.status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.dot-green{background:var(--green);box-shadow:0 0 6px var(--green)}
+.dot-amber{background:var(--amber);box-shadow:0 0 6px var(--amber)}
+.dot-red{background:var(--red);box-shadow:0 0 6px var(--red)}
+.model-id{font-family:var(--mono);font-size:11px;color:var(--blue2)}
+.tier-chip{display:inline-block;padding:1px 7px;border-radius:3px;font-size:10px;font-weight:700}
+.tier-high{background:rgba(220,38,38,.2);color:#FCA5A5;border:1px solid rgba(220,38,38,.3)}
+.tier-med{background:rgba(217,119,6,.2);color:#FCD34D;border:1px solid rgba(217,119,6,.3)}
+.tier-low{background:rgba(22,163,74,.2);color:#4ADE80;border:1px solid rgba(22,163,74,.3)}
+.kill-btn{background:rgba(220,38,38,.15);border:1px solid rgba(220,38,38,.4);color:#FCA5A5;border-radius:4px;padding:3px 10px;font-size:10px;font-weight:700;cursor:pointer;transition:.2s;letter-spacing:.3px}
+.kill-btn:hover{background:rgba(220,38,38,.4);color:#fff}
+.kill-btn:disabled{opacity:.35;cursor:not-allowed}
+
+/* ── THREE LINES ─────────────────────────────────────────────── */
+.three-lines{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.line-card{background:var(--navy3);border-radius:var(--radius);padding:12px;border-left:3px solid}
+.line-1{border-color:var(--blue)}
+.line-2{border-color:var(--teal)}
+.line-3{border-color:var(--amber)}
+.line-card h3{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.line-card .owner{font-size:12px;color:var(--gray300);margin-bottom:6px}
+.signoff-row{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.signoff-status{font-size:11px;font-weight:600}
+.signoff-btn{background:var(--blue);border:none;color:#fff;border-radius:4px;padding:4px 12px;font-size:11px;cursor:pointer;font-weight:600;transition:.2s}
+.signoff-btn:hover{background:var(--blue2)}
+.signoff-btn.signed{background:var(--green);pointer-events:none}
+.check-item{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--gray400);margin-top:4px}
+.check-item .chk{width:14px;height:14px;border-radius:3px;border:1px solid var(--gray500);display:grid;place-items:center;cursor:pointer;flex-shrink:0;font-size:9px;transition:.2s}
+.check-item .chk.checked{background:var(--green);border-color:var(--green);color:#fff}
+
+/* ── AUDIT TRAIL ─────────────────────────────────────────────── */
+.audit-log{font-family:var(--mono);font-size:11px;max-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:3px}
+.audit-log::-webkit-scrollbar{width:4px}
+.audit-log::-webkit-scrollbar-track{background:transparent}
+.audit-log::-webkit-scrollbar-thumb{background:var(--navy3);border-radius:2px}
+.log-entry{display:grid;grid-template-columns:130px 80px 1fr;gap:8px;padding:5px 8px;border-radius:4px;background:rgba(255,255,255,.03);align-items:center}
+.log-ts{color:var(--gray500);font-size:10px}
+.log-type{font-size:10px;font-weight:700;padding:1px 6px;border-radius:3px;text-align:center}
+.log-INFO{background:rgba(26,111,196,.2);color:var(--blue2)}
+.log-WARN{background:rgba(217,119,6,.2);color:#FCD34D}
+.log-CRIT{background:rgba(220,38,38,.2);color:#FCA5A5}
+.log-PASS{background:rgba(22,163,74,.2);color:#4ADE80}
+.log-msg{color:var(--gray300);font-size:11px}
+.audit-controls{display:flex;gap:8px;margin-bottom:10px}
+.audit-filter{background:var(--navy3);border:1px solid var(--navy3);color:var(--gray300);border-radius:4px;padding:4px 10px;font-size:11px;cursor:pointer;transition:.2s}
+.audit-filter:hover,.audit-filter.active{background:var(--blue);border-color:var(--blue);color:#fff}
+
+/* ── MONITORING CHARTS ────────────────────────────────────────── */
+.monitor-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chart-box{background:var(--navy3);border-radius:var(--radius);padding:12px}
+.chart-title{font-size:11px;color:var(--gray400);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.chart-title .val{font-size:14px;font-weight:700;color:var(--white)}
+.sparkline{height:48px;width:100%;position:relative}
+svg.spark{width:100%;height:100%}
+.threshold-line{stroke:#DC2626;stroke-dasharray:3,3;stroke-width:1}
+.spark-fill{opacity:.15}
+.gauge-wrap{display:flex;align-items:center;gap:10px;margin-top:6px}
+.gauge-bar{flex:1;height:8px;background:var(--navy2);border-radius:4px;overflow:hidden}
+.gauge-fill{height:100%;border-radius:4px;transition:width .5s}
+.gauge-green{background:var(--green)}
+.gauge-amber{background:var(--amber)}
+.gauge-red{background:var(--red)}
+.gauge-pct{font-size:12px;font-weight:700;min-width:36px;text-align:right}
+.drift-table{width:100%;font-size:11px;border-collapse:collapse;margin-top:6px}
+.drift-table td{padding:4px 6px;border-bottom:1px solid rgba(255,255,255,.04)}
+.drift-table tr:last-child td{border-bottom:none}
+.drift-badge{display:inline-block;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:600}
+
+/* ── HARDWARE ROADMAP TIMELINE ───────────────────────────────── */
+.hw-timeline{display:flex;gap:0;position:relative;padding:8px 0}
+.hw-stage{flex:1;position:relative;padding:0 8px}
+.hw-stage:not(:last-child)::after{content:'';position:absolute;top:18px;right:-4px;width:calc(100% - 8px);height:2px;background:var(--navy3);z-index:0}
+.hw-dot{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;position:relative;z-index:1;margin:0 auto 8px;border:2px solid}
+.hw-dot-1{background:rgba(26,111,196,.2);border-color:var(--blue);color:var(--blue2)}
+.hw-dot-2{background:rgba(13,148,136,.2);border-color:var(--teal);color:#2DD4BF}
+.hw-dot-3{background:rgba(217,119,6,.2);border-color:var(--amber);color:#FCD34D}
+.hw-dot-4{background:rgba(22,163,74,.2);border-color:var(--green);color:#4ADE80}
+.hw-label{text-align:center;font-size:11px;font-weight:700;color:var(--white);margin-bottom:2px}
+.hw-time{text-align:center;font-size:10px;color:var(--gray500);margin-bottom:6px;font-family:var(--mono)}
+.hw-desc{text-align:center;font-size:10px;color:var(--gray400);line-height:1.5}
+
+/* ── CONCEPT DICTIONARY ───────────────────────────────────────── */
+.dict-table{width:100%;border-collapse:collapse;font-size:12px}
+.dict-table th{text-align:left;padding:8px 12px;background:var(--navy3);color:var(--gray400);font-size:10px;letter-spacing:.5px;text-transform:uppercase}
+.dict-table td{padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:top}
+.dict-table tr:hover td{background:rgba(255,255,255,.02)}
+.dict-term{font-weight:700;color:var(--blue2);white-space:nowrap}
+.dict-law{font-size:10px;color:var(--gray500);font-family:var(--mono)}
+.dict-desc{color:var(--gray300)}
+
+/* ── KILL SWITCH MODAL ─────────────────────────────────────────── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:999;display:none;place-items:center}
+.modal-overlay.open{display:grid}
+.modal{background:var(--navy2);border:1px solid var(--red);border-radius:var(--radius-lg);padding:28px;max-width:420px;width:90%;box-shadow:var(--shadow-lg)}
+.modal h2{color:var(--red);font-size:16px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.modal p{color:var(--gray300);font-size:13px;margin-bottom:16px;line-height:1.6}
+.modal-name{font-weight:700;color:var(--white)}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.btn-cancel{background:var(--navy3);border:1px solid var(--navy3);color:var(--gray300);padding:8px 20px;border-radius:6px;cursor:pointer;font-size:13px}
+.btn-confirm{background:var(--red);border:none;color:#fff;padding:8px 20px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:700}
+.modal-reason{width:100%;background:var(--navy3);border:1px solid var(--navy3);color:var(--white);border-radius:6px;padding:8px;font-size:12px;resize:vertical;min-height:64px;margin-top:8px}
+
+/* ── TOAST ───────────────────────────────────────────────────── */
+.toast{position:fixed;bottom:20px;right:20px;background:var(--navy2);border:1px solid var(--green);color:#4ADE80;padding:12px 20px;border-radius:8px;font-size:13px;font-weight:600;z-index:2000;transform:translateY(80px);opacity:0;transition:.3s;pointer-events:none}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.error{border-color:var(--red);color:#FCA5A5}
+
+/* ── FOOTER ──────────────────────────────────────────────────── */
+footer{text-align:center;padding:14px;color:var(--gray500);font-size:11px;border-top:1px solid var(--navy3);margin-top:8px}
+</style>
+</head>
+<body>
+
+<!-- ── HEADER ─────────────────────────────────────────────────────── -->
+<header>
+  <div class="brand">
+    <div class="brand-icon">🏦</div>
+    <div class="brand-text">
+      <h1>AI Model Governance Console</h1>
+      <p>Afiland First Bank — Regulated Environment | SR 26-2 · NIST AI RMF · EU AI Act</p>
+    </div>
+  </div>
+  <div class="header-meta">
+    <span class="reg-badge">COBAC · OCC ALIGNED</span>
+    <span class="clock" id="clock">--</span>
+  </div>
+</header>
+
+<!-- ── KPI STRIP ──────────────────────────────────────────────────── -->
+<div class="kpi-strip">
+  <div class="kpi">
+    <div class="kpi-val blue" id="kpi-models">12</div>
+    <div class="kpi-label">Models in Inventory</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-val green" id="kpi-compliant">9</div>
+    <div class="kpi-label">Fully Compliant</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-val amber" id="kpi-review">2</div>
+    <div class="kpi-label">Under Review</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-val red" id="kpi-alert">1</div>
+    <div class="kpi-label">Alerts Active</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-val teal" id="kpi-uptime">99.7%</div>
+    <div class="kpi-label">Governance SLA</div>
+  </div>
+</div>
+
+<!-- ── MAIN GRID ──────────────────────────────────────────────────── -->
+<div class="main">
+
+  <!-- ── PANEL 1: MODEL INVENTORY ────────────────────────────────── -->
+  <div class="panel full-width">
+    <div class="panel-header">
+      <h2>📋 Model Inventory Register</h2>
+      <span class="badge badge-blue">SR 26-2 §3 · NIST AI RMF GOVERN 1.1</span>
+    </div>
+    <div class="panel-body">
+      <table class="inv-table">
+        <thead>
+          <tr>
+            <th>Model ID</th><th>Name</th><th>Domain</th>
+            <th>Tier</th><th>Owner (1st Line)</th><th>Validator (2nd Line)</th>
+            <th>Last Validation</th><th>Status</th><th>Version</th><th>Kill Switch</th>
+          </tr>
+        </thead>
+        <tbody id="inv-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── PANEL 2: THREE LINES OF DEFENSE ─────────────────────────── -->
+  <div class="panel">
+    <div class="panel-header">
+      <h2>🛡️ Three Lines of Defense — Sign-Off Console</h2>
+      <span class="badge badge-blue">SR 26-2 §5 · NIST GOVERN 1.2</span>
+    </div>
+    <div class="panel-body">
+      <div style="font-size:11px;color:var(--gray400);margin-bottom:10px">
+        Active model under review: <strong style="color:var(--white)">CRD-003 — SME Credit Scoring (LightGBM)</strong>
+      </div>
+      <div class="three-lines" id="three-lines-container"></div>
+      <div style="margin-top:12px;padding:10px;background:var(--navy3);border-radius:6px;font-size:11px;color:var(--gray400)">
+        <strong style="color:var(--amber)">⚠ Governance Rule:</strong> All three lines must sign off independently before a model transitions to Production. No line may sign off on behalf of another. Board approval required for Tier-1 models.
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PANEL 3: PRODUCTION MONITORING ──────────────────────────── -->
+  <div class="panel">
+    <div class="panel-header">
+      <h2>📊 Production Monitoring</h2>
+      <span class="badge badge-amber">Live · Refreshes every 15s</span>
+    </div>
+    <div class="panel-body">
+      <div class="monitor-grid">
+        <div class="chart-box">
+          <div class="chart-title">Hallucination Rate (LLM-001)<span class="val" id="hall-val">2.3%</span></div>
+          <div class="sparkline" id="hall-spark"></div>
+          <div class="gauge-wrap">
+            <div class="gauge-bar"><div class="gauge-fill gauge-green" id="hall-gauge" style="width:23%"></div></div>
+            <div class="gauge-pct" id="hall-pct" style="color:var(--green)">2.3%</div>
+          </div>
+          <div style="font-size:10px;color:var(--gray500);margin-top:4px">Threshold: 5% | Status: <span style="color:var(--green)">WITHIN LIMITS</span></div>
+        </div>
+        <div class="chart-box">
+          <div class="chart-title">Model Drift Score (CRD-003)<span class="val" id="drift-val">0.31</span></div>
+          <div class="sparkline" id="drift-spark"></div>
+          <div class="gauge-wrap">
+            <div class="gauge-bar"><div class="gauge-fill gauge-amber" id="drift-gauge" style="width:62%"></div></div>
+            <div class="gauge-pct" id="drift-pct" style="color:var(--amber)">0.31</div>
+          </div>
+          <div style="font-size:10px;color:var(--gray500);margin-top:4px">Threshold: 0.50 | Status: <span style="color:var(--amber)">MONITOR</span></div>
+        </div>
+        <div class="chart-box">
+          <div class="chart-title">ECOA Fairness Δ (CRD-003)<span class="val" id="fair-val">1.8%</span></div>
+          <div style="margin-top:8px">
+            <table class="drift-table">
+              <tr><td>Gender parity gap</td><td><span class="drift-badge" style="background:rgba(22,163,74,.2);color:#4ADE80">0.9%</span></td></tr>
+              <tr><td>Region parity gap</td><td><span class="drift-badge" style="background:rgba(22,163,74,.2);color:#4ADE80">1.2%</span></td></tr>
+              <tr><td>Age group gap</td><td><span class="drift-badge" style="background:rgba(217,119,6,.2);color:#FCD34D">1.8%</span></td></tr>
+            </table>
+          </div>
+          <div style="font-size:10px;color:var(--gray500);margin-top:6px">ECOA/Fair Lending | Threshold: 2.5%</div>
+        </div>
+        <div class="chart-box">
+          <div class="chart-title">Approval Rate Stability<span class="val" id="apr-val">68.4%</span></div>
+          <div class="sparkline" id="apr-spark"></div>
+          <div class="gauge-wrap">
+            <div class="gauge-bar"><div class="gauge-fill gauge-green" id="apr-gauge" style="width:68.4%"></div></div>
+            <div class="gauge-pct" style="color:var(--green)">68.4%</div>
+          </div>
+          <div style="font-size:10px;color:var(--gray500);margin-top:4px">Baseline: 67% ±3% | Status: <span style="color:var(--green)">STABLE</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PANEL 4: AUDIT TRAIL ─────────────────────────────────────── -->
+  <div class="panel">
+    <div class="panel-header">
+      <h2>🔒 Immutable Audit Trail</h2>
+      <span class="badge badge-green">Append-Only · Hash-Chained</span>
+    </div>
+    <div class="panel-body">
+      <div class="audit-controls">
+        <button class="audit-filter active" onclick="filterLog('ALL',this)">ALL</button>
+        <button class="audit-filter" onclick="filterLog('WARN',this)">WARN</button>
+        <button class="audit-filter" onclick="filterLog('CRIT',this)">CRIT</button>
+        <button class="audit-filter" onclick="filterLog('PASS',this)">PASS</button>
+        <button class="audit-filter" onclick="filterLog('INFO',this)">INFO</button>
+      </div>
+      <div class="audit-log" id="audit-log"></div>
+      <div style="margin-top:8px;font-size:10px;color:var(--gray500)">
+        🔐 Each entry cryptographically linked to prior. Tampering detected automatically. Retention: 7 years (12 CFR Part 12).
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PANEL 4.5: DEDICATED HARDWARE ROADMAP ───────────────────── -->
+  <div class="panel full-width">
+    <div class="panel-header">
+      <h2>🔩 Dedicated Hardware Roadmap — Domain-Specific Banking Security Processor</h2>
+      <span class="badge badge-amber">Strategic · Beyond 90-Day Plan</span>
+    </div>
+    <div class="panel-body">
+      <div style="font-size:12px;color:var(--gray300);line-height:1.6;margin-bottom:14px">
+        A restricted-instruction-set processor for core banking transactions — conceptually parallel to AI accelerator chips (TPU/NPU/ASIC) — narrows the agentic-AI attack surface by construction rather than by patching. Conceived during the Lecture 10 closing session (June 17, 2026) in response to Jim Liew's warning on legacy-language attack vectors and AI-vs-AI cyber defense.
+      </div>
+      <div class="hw-timeline" id="hw-timeline"></div>
+      <div style="margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="chart-box">
+          <div class="chart-title" style="margin-bottom:8px">General-Purpose Infrastructure (Today)</div>
+          <table class="drift-table">
+            <tr><td>Attack surface</td><td><span class="drift-badge" style="background:rgba(220,38,38,.2);color:#FCA5A5">Unbounded</span></td></tr>
+            <tr><td>Defense posture</td><td><span class="drift-badge" style="background:rgba(220,38,38,.2);color:#FCA5A5">Reactive</span></td></tr>
+            <tr><td>Kill-switch layer</td><td><span class="drift-badge" style="background:rgba(217,119,6,.2);color:#FCD34D">Software-only</span></td></tr>
+          </table>
+        </div>
+        <div class="chart-box">
+          <div class="chart-title" style="margin-bottom:8px">Domain-Specific Processor (Proposed)</div>
+          <table class="drift-table">
+            <tr><td>Attack surface</td><td><span class="drift-badge" style="background:rgba(22,163,74,.2);color:#4ADE80">Bounded & verifiable</span></td></tr>
+            <tr><td>Defense posture</td><td><span class="drift-badge" style="background:rgba(22,163,74,.2);color:#4ADE80">Preventive by design</span></td></tr>
+            <tr><td>Kill-switch layer</td><td><span class="drift-badge" style="background:rgba(22,163,74,.2);color:#4ADE80">Hardware circuit-breaker</span></td></tr>
+          </table>
+        </div>
+      </div>
+      <div style="margin-top:12px;padding:10px;background:var(--navy3);border-radius:6px;font-size:11px;color:var(--gray400)">
+        <strong style="color:var(--amber)">⚠ Candid scope note:</strong> This is a strategic direction for Board awareness, not an engineering commitment. Realistic near-term path is academic partnership and pilot (see Tier A memo, "Beyond 90 Days" section) — not in-house fabrication. Objective: be first to name the problem and convene the region, per the J.P. Morgan Value-at-Risk precedent Jim cited.
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PANEL 5: CONCEPT DICTIONARY ─────────────────────────────── -->
+  <div class="panel full-width">
+    <div class="panel-header">
+      <h2>📖 Concept Dictionary — AI Governance Terms</h2>
+      <span class="badge badge-blue">Lecture 10 · SR 26-2 · NIST AI RMF · EU AI Act</span>
+    </div>
+    <div class="panel-body">
+      <table class="dict-table">
+        <thead>
+          <tr><th>Term / Acronym</th><th>Legal / Framework Anchor</th><th>Plain-Language Definition</th><th>Console Implementation</th></tr>
+        </thead>
+        <tbody id="dict-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── FOOTER ──────────────────────────────────────────────────────── -->
+<footer>
+  Afiland First Bank · AI Model Governance Console v1.1 · Built per Lecture 10 (Jim Liew, JHU AI Finance) + Closing Session (June 17, 2026) · SR 26-2 · NIST AI RMF · COBAC
+  <br>Mbietieu Amos Mb. — Assignment 10 Tier B — <a href="https://github.com/amosmbietieu" style="color:var(--blue2)">github.com/amosmbietieu</a>
+</footer>
+
+<!-- ── KILL SWITCH MODAL ─────────────────────────────────────────── -->
+<div class="modal-overlay" id="kill-modal">
+  <div class="modal">
+    <h2>🛑 Emergency Model Kill Switch</h2>
+    <p>You are about to <strong style="color:#FCA5A5">immediately halt</strong> model <span class="modal-name" id="kill-model-name">—</span> in production. All active inferences will be stopped and the fallback rule-based system will activate.</p>
+    <p style="font-size:12px;color:var(--gray400)">Per SR 26-2 §6 and Lecture 10 Deployment Controls, a mandatory incident report must be filed within 24 hours.</p>
+    <label style="font-size:11px;color:var(--gray400)">Reason for emergency halt (required):</label>
+    <textarea class="modal-reason" id="kill-reason" placeholder="e.g., Hallucination rate exceeded 5% threshold on SME loan decisions..."></textarea>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeKillModal()">Cancel</button>
+      <button class="btn-confirm" onclick="confirmKill()">CONFIRM HALT</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── TOAST ───────────────────────────────────────────────────────── -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// DATA — Simulated Afiland First Bank Model Registry
+// ═══════════════════════════════════════════════════════════════════
+const MODELS = [
+  { id:'CRD-001', name:'Retail Credit Scoring', domain:'Credit Risk', tier:'HIGH', owner:'Jean-Pierre Mveh', validator:'Risk & MRM Unit', lastVal:'2026-04-12', status:'active', version:'v2.3.1', killed:false },
+  { id:'CRD-002', name:'Micro-Loan Eligibility', domain:'Credit Risk', tier:'HIGH', owner:'Aissatou Diallo', validator:'Risk & MRM Unit', lastVal:'2026-05-01', status:'active', version:'v1.8.4', killed:false },
+  { id:'CRD-003', name:'SME Credit Scoring (LightGBM)', domain:'Credit Risk', tier:'HIGH', owner:'Francis Kamsu', validator:'Risk & MRM Unit', lastVal:'2026-03-28', status:'review', version:'v3.0.0-rc1', killed:false },
+  { id:'LLM-001', name:'Customer Service RAG Bot', domain:'GenAI / RAG', tier:'MED', owner:'Brondol Takam', validator:'Model Val. Team', lastVal:'2026-05-15', status:'active', version:'v1.1.2', killed:false },
+  { id:'LLM-002', name:'Regulatory Document Q&A', domain:'GenAI / RAG', tier:'MED', owner:'Abu-Salam Oumarou', validator:'Compliance Team', lastVal:'2026-05-20', status:'active', version:'v0.9.7', killed:false },
+  { id:'FRD-001', name:'Real-time Fraud Detection', domain:'Fraud / AML', tier:'HIGH', owner:'Séverine Kakeu', validator:'Risk & MRM Unit', lastVal:'2026-04-30', status:'active', version:'v4.1.0', killed:false },
+  { id:'FRD-002', name:'Transaction AML Screening', domain:'Fraud / AML', tier:'HIGH', owner:'Eric Nguemkam', validator:'Compliance Team', lastVal:'2026-02-14', status:'review', version:'v2.0.3', killed:false },
+  { id:'MKT-001', name:'Customer Churn Predictor', domain:'Marketing', tier:'LOW', owner:'Andrea Kahou', validator:'Data Science', lastVal:'2026-05-10', status:'active', version:'v1.4.0', killed:false },
+  { id:'OPS-001', name:'Branch Load Forecasting', domain:'Operations', tier:'LOW', owner:'Fabrice Mvah', validator:'Data Science', lastVal:'2026-04-22', status:'active', version:'v2.1.0', killed:false },
+  { id:'OPS-002', name:'Document OCR + Extraction', domain:'Operations', tier:'LOW', owner:'André Nyemb', validator:'IT Risk', lastVal:'2026-05-05', status:'active', version:'v1.0.5', killed:false },
+  { id:'MKT-002', name:'Product Recommendation Engine', domain:'Marketing', tier:'LOW', owner:'Danielle Tchamba', validator:'Data Science', lastVal:'2026-03-18', status:'active', version:'v1.2.0', killed:false },
+  { id:'CRD-004', name:'COBAC Stress Test Model', domain:'Credit Risk', tier:'HIGH', owner:'VGS Raoul Gabiam', validator:'Risk & MRM Unit', lastVal:'2026-01-30', status:'active', version:'v5.0.1', killed:false },
+];
+
+const THREE_LINES = [
+  { line:1, label:'1st Line — Business & Model Owners', color:'var(--blue)', owner:'Francis Kamsu (CRD-003 Owner)', desc:'Owns and runs the model day-to-day. Responsible for correct use and first-level performance monitoring.', checks:['Model use case documented','Training data lineage confirmed','Business case approved','Performance baseline set'], signed:false },
+  { line:2, label:'2nd Line — Risk & Model Validation', color:'var(--teal)', owner:'MRM Unit (Independent Validator)', desc:'Independently challenges the model. Validates conceptual soundness, data quality, and output integrity.', checks:['Conceptual soundness review','Back-testing completed','Bias/fairness assessment','Stress testing passed'], signed:false },
+  { line:3, label:'3rd Line — Internal Audit', color:'var(--amber)', owner:'Internal Audit (Assurance)', desc:'Assures that the controls are working. Reviews governance compliance, audit trail integrity, and escalation procedures.', checks:['Audit trail integrity verified','Sign-off process followed','Documentation completeness','Escalation paths tested'], signed:false },
+];
+
+const HW_ROADMAP = [
+  { stage:1, label:'Concept Validation', time:'Months 4–9', desc:'Academic feasibility study (JHU, IRD Nouméa, local engineering schools). Define minimal verified instruction subset.' },
+  { stage:2, label:'Pilot', time:'Months 10–18', desc:'FPGA prototype for one non-critical transaction class. Red-team test vs. software-only baseline.' },
+  { stage:3, label:'Regional Convening', time:'Months 18–24', desc:'Share findings with COBAC & CEMAC peer banks. Explore consortium model — J.P. Morgan VaR precedent.' },
+  { stage:4, label:'Production Integration', time:'Year 3+', desc:'Restricted-ISA processor for highest-exposure Tier-1 transaction types, subject to pilot results.' },
+];
+
+const DICT_TERMS = [
+  { term:'Model Inventory', law:'SR 26-2 §3 / NIST GOVERN 1.1', desc:'A centralized, always-current register of every model in production or development, including owner, version, tier, and validation status.', impl:'Top panel: Model Inventory Register — 12 models tracked with owner, validator, version, and kill-switch per entry.' },
+  { term:'Three Lines of Defense', law:'SR 26-2 §5 / Basel MRM', desc:'Governance operating model: (1) Business owns risk daily; (2) Risk & Validation independently challenges; (3) Internal Audit assures controls work. Board oversees all.', impl:'Sign-Off Console panel: each line signs off independently before model reaches Production.' },
+  { term:'Audit Trail', law:'12 CFR Part 12 / SR 26-2 §4', desc:'An immutable, append-only, chronological log of every action, decision, and change touching a model — who did what, when, and why. Must be tamper-evident.', impl:'Audit Trail panel: append-only log with hash-chaining simulation, type filters, 7-year retention policy.' },
+  { term:'Kill Switch', law:'SR 26-2 §6 / NIST MAP 5.2', desc:'A pre-defined, tested mechanism to immediately halt a model in production and revert to a fallback (rule-based or prior version) without disrupting operations.', impl:'Kill Switch column in inventory: each model has an activatable emergency halt with mandatory reason capture and incident-report trigger.' },
+  { term:'Model Drift', law:'SR 26-2 §4 / NIST MANAGE 4.1', desc:'Degradation in a model\'s predictive performance over time as the real-world data distribution diverges from the training data. Requires continuous monitoring and periodic revalidation.', impl:'Monitoring panel: drift score for CRD-003 tracked live with threshold alert at 0.50.' },
+  { term:'Hallucination Rate', law:'NIST AI 600-1 §2.5', desc:'For LLMs/GenAI: the percentage of model outputs that are factually incorrect, fabricated, or unsupported by retrieved context. A primary risk for RAG systems in regulated environments.', impl:'Monitoring panel: LLM-001 hallucination rate tracked in real time, threshold 5%.' },
+  { term:'ECOA / Fair Lending', law:'Equal Credit Opportunity Act / Reg B', desc:'U.S. law prohibiting credit discrimination on protected bases (race, gender, age, etc.). AI credit models must be tested for disparate impact and disparate treatment continuously.', impl:'Monitoring panel: Fairness Δ table tracks parity gaps by gender, region, and age group with a 2.5% alert threshold.' },
+  { term:'SR 26-2', law:'Federal Reserve / OCC / FDIC (April 2026)', desc:'The 2026 interagency model risk guidance that replaced SR 11-7. Principles-based (not prescriptive), risk-proportionate, and explicitly names vendor/third-party and GenAI as in-scope concerns.', impl:'Referenced in every panel header; governance framework architecture mirrors its three pillars.' },
+  { term:'NIST AI RMF', law:'NIST AI 100-1 (2023)', desc:'The National Institute of Standards and Technology voluntary framework for managing AI risks across four functions: GOVERN, MAP, MEASURE, MANAGE. The de-facto interim standard for GenAI governance.', impl:'GOVERN and MAP functions anchor the three-lines and inventory design; MANAGE anchors kill switch and monitoring.' },
+  { term:'Tier Classification', law:'SR 26-2 §2 / OCC MRM', desc:'Risk-based categorization of models (High/Medium/Low) based on their impact on financial decisions, customer outcomes, and regulatory exposure. Tier determines validation rigor and oversight frequency.', impl:'Tier column in inventory; HIGH models require full three-lines sign-off; board approval gate before Production.' },
+  { term:'Data Lineage', law:'SR 26-2 §3 / GDPR Art.25', desc:'Complete traceable documentation of data from raw source through all transformations to model input. Required to demonstrate training data quality, representativeness, and absence of prohibited variables.', impl:'Captured in inventory "Last Validation" field; sign-off checklist item "Training data lineage confirmed" in 1st Line.' },
+  { term:'MRA / MRIA', law:'12 USC 1818 / OCC Enforcement', desc:'Matter Requiring Attention (MRA) and Matter Requiring Immediate Attention (MRIA): the escalating confidential exam findings that precede formal public enforcement actions (consent orders, C&Ds, CMPs).', impl:'Alerts in monitoring feed trigger an MRA-level escalation workflow; kill switch activation triggers MRIA-level documentation.' },
+  { term:'Domain-Specific Security Processor', law:'Strategic Concept — Lecture 10 Closing Session', desc:'A restricted-instruction-set processor for banking transactions, analogous to AI accelerator chips (TPU/NPU/ASIC). Narrows the agentic-AI attack surface by hardware construction rather than software patching.', impl:'Dedicated Hardware Roadmap panel: 4-phase strategy from concept validation to production integration, beyond the 90-day governance plan.' },
+];
+
+// ═══════════════════════════════════════════════════════════════════
+// AUDIT LOG DATA
+// ═══════════════════════════════════════════════════════════════════
+let auditEntries = [
+  { ts:'2026-06-14 06:00:12', type:'INFO', msg:'System boot — governance console initialized. 12 models loaded.' },
+  { ts:'2026-06-14 06:01:05', type:'INFO', msg:'CRD-001 v2.3.1 — Daily monitoring check PASSED. PSI=0.12.' },
+  { ts:'2026-06-14 06:01:08', type:'PASS', msg:'FRD-001 v4.1.0 — AML screening performance within bounds. Recall=97.4%.' },
+  { ts:'2026-06-14 06:15:33', type:'WARN', msg:'CRD-003 v3.0.0-rc1 — Drift score 0.31 approaching threshold 0.50. Flagged for MRM review.' },
+  { ts:'2026-06-14 07:02:44', type:'INFO', msg:'LLM-001 v1.1.2 — Hallucination rate: 2.3%. Threshold 5%. Status: within limits.' },
+  { ts:'2026-06-14 07:45:00', type:'PASS', msg:'CRD-001 — 1st Line sign-off received: Jean-Pierre Mveh. Checklist complete.' },
+  { ts:'2026-06-14 08:10:17', type:'WARN', msg:'FRD-002 v2.0.3 — Last validation 2026-02-14 exceeds 90-day revalidation SLA. MRM review initiated.' },
+  { ts:'2026-06-14 09:00:00', type:'INFO', msg:'LLM-002 — Prompt injection test suite executed. 0 failures. Audit log exported.' },
+  { ts:'2026-06-14 10:30:22', type:'CRIT', msg:'CRD-003 rc1 — Approval rate dropped 4.1% below baseline. Independent review triggered.' },
+  { ts:'2026-06-14 11:00:00', type:'INFO', msg:'Board AI Governance Committee meeting scheduled 2026-06-17. Tier-1 model status reports queued.' },
+];
+let logFilter = 'ALL';
+
+// ═══════════════════════════════════════════════════════════════════
+// SPARKLINE DATA
+// ═══════════════════════════════════════════════════════════════════
+const sparkData = {
+  hall: [3.1,2.9,2.7,3.2,2.5,2.3,2.8,2.4,2.3,2.3],
+  drift:[0.18,0.19,0.22,0.24,0.26,0.28,0.30,0.30,0.31,0.31],
+  apr:  [67.2,67.8,68.1,67.9,68.3,68.1,68.5,68.4,68.3,68.4],
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// RENDER FUNCTIONS
+// ═══════════════════════════════════════════════════════════════════
+function renderInventory(){
+  const tbody = document.getElementById('inv-tbody');
+  tbody.innerHTML = MODELS.map(m=>{
+    const dot = m.killed ? 'dot-red' : (m.status==='active' ? 'dot-green' : 'dot-amber');
+    const statusLabel = m.killed ? 'HALTED' : (m.status==='active' ? 'Active' : 'Under Review');
+    const tierClass = m.tier==='HIGH' ? 'tier-high' : (m.tier==='MED' ? 'tier-med' : 'tier-low');
+    const killDisabled = m.killed ? 'disabled' : '';
+    const killLabel = m.killed ? 'HALTED' : 'Kill';
+    return `<tr>
+      <td class="model-id">${m.id}</td>
+      <td style="font-weight:600">${m.name}</td>
+      <td style="color:var(--gray400)">${m.domain}</td>
+      <td><span class="tier-chip ${tierClass}">${m.tier}</span></td>
+      <td style="color:var(--gray300)">${m.owner}</td>
+      <td style="color:var(--gray400);font-size:11px">${m.validator}</td>
+      <td style="font-family:var(--mono);font-size:11px;color:var(--gray500)">${m.lastVal}</td>
+      <td><span class="status-dot ${dot}"></span>${statusLabel}</td>
+      <td style="font-family:var(--mono);font-size:11px;color:var(--gray400)">${m.version}</td>
+      <td><button class="kill-btn" ${killDisabled} onclick="openKillModal('${m.id}')">${killLabel}</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderThreeLines(){
+  const container = document.getElementById('three-lines-container');
+  container.innerHTML = THREE_LINES.map((l,i)=>`
+    <div class="line-card line-${l.line}" id="line-card-${l.line}">
+      <h3 style="color:${l.color}">${l.label}</h3>
+      <div class="owner">${l.owner}</div>
+      <div style="font-size:11px;color:var(--gray400);margin-bottom:8px">${l.desc}</div>
+      ${l.checks.map((c,ci)=>`
+        <div class="check-item">
+          <div class="chk ${l.signed?'checked':''}" id="chk-${l.line}-${ci}" onclick="toggleCheck(${l.line},${ci})">
+            ${l.signed?'✓':''}
+          </div>
+          <span>${c}</span>
+        </div>`).join('')}
+      <div class="signoff-row">
+        <span class="signoff-status" style="color:${l.signed?'var(--green)':'var(--gray400)'}">
+          ${l.signed?'✓ SIGNED OFF':'Pending sign-off'}
+        </span>
+        <button class="signoff-btn ${l.signed?'signed':''}" onclick="signOff(${l.line})">
+          ${l.signed?'✓ Complete':'Sign Off'}
+        </button>
+      </div>
+    </div>`).join('');
+}
+
+function renderAuditLog(){
+  const log = document.getElementById('audit-log');
+  const filtered = logFilter==='ALL' ? auditEntries : auditEntries.filter(e=>e.type===logFilter);
+  log.innerHTML = [...filtered].reverse().map(e=>`
+    <div class="log-entry">
+      <span class="log-ts">${e.ts}</span>
+      <span class="log-type log-${e.type}">${e.type}</span>
+      <span class="log-msg">${e.msg}</span>
+    </div>`).join('');
+  log.scrollTop = 0;
+}
+
+function renderHwRoadmap(){
+  const el = document.getElementById('hw-timeline');
+  if(!el) return;
+  el.innerHTML = HW_ROADMAP.map(s=>`
+    <div class="hw-stage">
+      <div class="hw-dot hw-dot-${s.stage}">${s.stage}</div>
+      <div class="hw-label">${s.label}</div>
+      <div class="hw-time">${s.time}</div>
+      <div class="hw-desc">${s.desc}</div>
+    </div>`).join('');
+}
+
+function renderDict(){
+  const tbody = document.getElementById('dict-tbody');
+  tbody.innerHTML = DICT_TERMS.map(d=>`
+    <tr>
+      <td class="dict-term">${d.term}</td>
+      <td class="dict-law">${d.law}</td>
+      <td class="dict-desc">${d.desc}</td>
+      <td style="font-size:11px;color:var(--gray500)">${d.impl}</td>
+    </tr>`).join('');
+}
+
+function renderSparkline(containerId, data, threshold, color){
+  const el = document.getElementById(containerId);
+  if(!el) return;
+  const min = Math.min(...data)*0.95, max = Math.max(...data)*1.05;
+  const norm = v => 100 - ((v-min)/(max-min))*90 - 5;
+  const pts = data.map((v,i)=>`${(i/(data.length-1))*100},${norm(v)}`).join(' ');
+  const thr = threshold ? norm(threshold) : null;
+  el.innerHTML = `<svg class="spark" viewBox="0 0 100 100" preserveAspectRatio="none">
+    <defs><linearGradient id="g${containerId}" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="${color}" stop-opacity=".3"/>
+      <stop offset="100%" stop-color="${color}" stop-opacity="0"/>
+    </linearGradient></defs>
+    <polygon points="${pts} 100,100 0,100" fill="url(#g${containerId})" class="spark-fill"/>
+    <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    ${thr ? `<line x1="0" y1="${thr}" x2="100" y2="${thr}" class="threshold-line"/>` : ''}
+  </svg>`;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// INTERACTIVITY
+// ═══════════════════════════════════════════════════════════════════
+function filterLog(type, btn){
+  logFilter = type;
+  document.querySelectorAll('.audit-filter').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderAuditLog();
+}
+
+function toggleCheck(line, ci){
+  // Allow checking individual items
+  const chk = document.getElementById(`chk-${line}-${ci}`);
+  chk.classList.toggle('checked');
+  chk.textContent = chk.classList.contains('checked') ? '✓' : '';
+}
+
+function signOff(line){
+  const l = THREE_LINES.find(x=>x.line===line);
+  if(!l.signed){
+    l.signed = true;
+    // Check all checkboxes
+    l.checks.forEach((_,ci)=>{
+      const chk = document.getElementById(`chk-${line}-${ci}`);
+      if(chk){ chk.classList.add('checked'); chk.textContent='✓'; }
+    });
+    renderThreeLines();
+    const ts = new Date().toISOString().replace('T',' ').split('.')[0];
+    const labels = ['Business/1st Line','Risk & MRM/2nd Line','Internal Audit/3rd Line'];
+    addLog('PASS',`CRD-003 — ${labels[line-1]} sign-off complete. All checklist items confirmed.`);
+    showToast(`Line ${line} sign-off recorded in audit trail.`);
+    // Check if all signed
+    if(THREE_LINES.every(x=>x.signed)){
+      setTimeout(()=>showToast('🎉 All three lines signed off. CRD-003 eligible for Production gate approval.'),1200);
+    }
+  }
+}
+
+let killTarget = null;
+function openKillModal(modelId){
+  killTarget = modelId;
+  const m = MODELS.find(x=>x.id===modelId);
+  document.getElementById('kill-model-name').textContent = `${m.id} — ${m.name}`;
+  document.getElementById('kill-reason').value = '';
+  document.getElementById('kill-modal').classList.add('open');
+}
+function closeKillModal(){
+  document.getElementById('kill-modal').classList.remove('open');
+  killTarget = null;
+}
+function confirmKill(){
+  const reason = document.getElementById('kill-reason').value.trim();
+  if(!reason){ showToast('Reason is required before halting a model.','error'); return; }
+  const m = MODELS.find(x=>x.id===killTarget);
+  m.killed = true; m.status = 'halted';
+  closeKillModal();
+  renderInventory();
+  const ts = new Date().toISOString().replace('T',' ').split('.')[0];
+  addLog('CRIT',`KILL SWITCH ACTIVATED — ${m.id} (${m.name}) halted by console operator. Reason: ${reason.substring(0,80)}. Incident report required within 24h (SR 26-2 §6).`);
+  showToast(`🛑 ${m.id} halted. Fallback system activated. Incident report triggered.`,'error');
+  // Update KPIs
+  document.getElementById('kpi-alert').textContent = parseInt(document.getElementById('kpi-alert').textContent)+1;
+  document.getElementById('kpi-compliant').textContent = Math.max(0,parseInt(document.getElementById('kpi-compliant').textContent)-1);
+}
+
+function addLog(type, msg){
+  const ts = new Date().toISOString().replace('T',' ').split('.')[0];
+  auditEntries.push({ts, type, msg});
+  renderAuditLog();
+}
+
+function showToast(msg, type=''){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + (type==='error'?'error':'');
+  setTimeout(()=>{ t.className='toast'; },3500);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// LIVE SIMULATION — monitoring values drift slightly every 15s
+// ═══════════════════════════════════════════════════════════════════
+function tick(){
+  const jitter = ()=>(Math.random()-.5)*.15;
+  let hall = parseFloat(document.getElementById('hall-val').textContent)+jitter();
+  hall = Math.max(0.5,Math.min(4.9,hall));
+  let drift = parseFloat(document.getElementById('drift-val').textContent)+Math.random()*.01;
+  drift = Math.min(0.49,drift);
+
+  document.getElementById('hall-val').textContent = hall.toFixed(1)+'%';
+  document.getElementById('hall-pct').textContent = hall.toFixed(1)+'%';
+  document.getElementById('hall-gauge').style.width = (hall*20)+'%';
+  sparkData.hall.push(hall); sparkData.hall.shift();
+
+  document.getElementById('drift-val').textContent = drift.toFixed(2);
+  document.getElementById('drift-pct').textContent = drift.toFixed(2);
+  document.getElementById('drift-gauge').style.width = (drift*200)+'%';
+  sparkData.drift.push(drift); sparkData.drift.shift();
+
+  // Color logic
+  const hColor = hall > 4 ? 'var(--red)' : hall > 3 ? 'var(--amber)' : 'var(--green)';
+  const dColor = drift > 0.45 ? 'var(--red)' : drift > 0.35 ? 'var(--amber)' : 'var(--green)';
+  document.getElementById('hall-pct').style.color = hColor;
+  document.getElementById('drift-pct').style.color = dColor;
+  document.querySelector('#hall-gauge').className = `gauge-fill ${drift>0.45?'gauge-red':drift>0.35?'gauge-amber':'gauge-green'}`;
+
+  renderSparkline('hall-spark', sparkData.hall, 5, '#16A34A');
+  renderSparkline('drift-spark', sparkData.drift, 0.5, '#D97706');
+
+  // Occasional log entry
+  if(Math.random() > 0.7){
+    const msgs = [
+      ['INFO','CRD-001 — Hourly scoring batch completed. 847 applications processed.'],
+      ['INFO','LLM-001 — RAG retrieval latency p95: 340ms. Within SLA.'],
+      ['INFO','FRD-001 — Real-time transaction scan: 12,440 transactions cleared.'],
+      ['WARN','CRD-003 — Bias delta for age group increased to 1.9%. Monitoring.'],
+      ['PASS','LLM-002 — Document Q&A accuracy test: 94.2%. No issues.'],
+    ];
+    const pick = msgs[Math.floor(Math.random()*msgs.length)];
+    addLog(pick[0],pick[1]);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// CLOCK
+// ═══════════════════════════════════════════════════════════════════
+function updateClock(){
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toISOString().replace('T',' ').split('.')[0] + ' UTC';
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════════
+(function init(){
+  renderInventory();
+  renderThreeLines();
+  renderAuditLog();
+  renderHwRoadmap();
+  renderDict();
+  renderSparkline('hall-spark', sparkData.hall, 5, '#16A34A');
+  renderSparkline('drift-spark', sparkData.drift, 0.5, '#D97706');
+  renderSparkline('apr-spark', sparkData.apr, null, '#1A6FC4');
+  updateClock();
+  setInterval(updateClock, 1000);
+  setInterval(tick, 15000);
+
+  // Close modal on overlay click
+  document.getElementById('kill-modal').addEventListener('click', function(e){
+    if(e.target===this) closeKillModal();
+  });
+})();
+</script>
+</body>
+</html>
